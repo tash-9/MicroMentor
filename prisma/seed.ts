@@ -8,6 +8,9 @@
  *
  * Guard: runs only when NODE_ENV !== "production" OR ALLOW_SEED=true.
  */
+import { config } from "dotenv";
+config();
+
 import { PrismaClient, ExpertStatus, OnboardingStep, UserRole } from "@prisma/client";
 import {
   SAMPLE_CATEGORIES,

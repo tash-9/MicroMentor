@@ -45,10 +45,17 @@ export async function requireUser(): Promise<User> {
 
 export async function requireExpert(): Promise<User> {
   const user = await requireUser();
-  if (user.role !== UserRole.EXPERT && user.role !== UserRole.ADMIN) {
-    throw forbidden("Expert access required");
+  if (user.role === UserRole.EXPERT || user.role === UserRole.ADMIN) {
+    return user;
   }
-  return user;
+  const profile = await prisma.expertProfile.findUnique({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  if (profile) {
+    return prisma.user.update({ where: { id: user.id }, data: { role: UserRole.EXPERT } });
+  }
+  throw forbidden("Expert access required");
 }
 
 export async function requireAdmin(): Promise<User> {

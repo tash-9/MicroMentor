@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { requireExpert } from "@/lib/auth";
+import { UserRole } from "@prisma/client";
+import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/cn";
 
@@ -15,8 +17,16 @@ const nav = [
 ];
 
 export default async function ExpertDashboardLayout({ children }: { children: ReactNode }) {
-  const user = await requireExpert();
+  const user = await requireUser();
   const expert = await prisma.expertProfile.findUnique({ where: { userId: user.id } });
+
+  if (!expert && user.role !== UserRole.ADMIN) {
+    redirect("/become-expert");
+  }
+
+  if (expert && user.role === UserRole.CUSTOMER) {
+    await prisma.user.update({ where: { id: user.id }, data: { role: UserRole.EXPERT } });
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
