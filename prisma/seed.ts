@@ -1,6 +1,7 @@
 /**
  * Development seed for MicroMentor.
  *
+ * Sample records live in `src/data/samples.ts`.
  * Seed clerkIds are deterministic placeholders (e.g. `seed_clerk_expert_1`).
  * Real Clerk auth will NOT match these IDs unless you map them in Clerk or
  * update the DB after signing in with a real account.
@@ -8,108 +9,14 @@
  * Guard: runs only when NODE_ENV !== "production" OR ALLOW_SEED=true.
  */
 import { PrismaClient, ExpertStatus, OnboardingStep, UserRole } from "@prisma/client";
+import {
+  SAMPLE_CATEGORIES,
+  SAMPLE_CUSTOMER,
+  SAMPLE_EXPERTS,
+  SAMPLE_WEEKDAY_AVAILABILITY,
+} from "../src/data/samples";
 
 const prisma = new PrismaClient();
-
-const CATEGORIES = [
-  { slug: "career", name: "Career", description: "Career coaching and professional growth" },
-  { slug: "business", name: "Business", description: "Entrepreneurship and business strategy" },
-  { slug: "design", name: "Design", description: "Product, UX, and visual design" },
-  { slug: "marketing", name: "Marketing", description: "Growth, content, and brand marketing" },
-  { slug: "programming", name: "Programming", description: "Software engineering and architecture" },
-  { slug: "finance", name: "Finance", description: "Personal and startup finance" },
-  { slug: "product", name: "Product", description: "Product management and discovery" },
-  { slug: "writing", name: "Writing", description: "Technical and creative writing" },
-  { slug: "productivity", name: "Productivity", description: "Focus systems and time management" },
-] as const;
-
-type ExpertSeed = {
-  clerkId: string;
-  email: string;
-  name: string;
-  username: string;
-  headline: string;
-  biography: string;
-  timezone: string;
-  skills: string[];
-  categorySlugs: string[];
-  sessionPrices: { durationMinutes: number; priceMinor: number; title: string }[];
-  ratingTenths: number;
-  reviewCount: number;
-};
-
-const EXPERTS: ExpertSeed[] = [
-  {
-    clerkId: "seed_clerk_expert_1",
-    email: "expert1@seed.micromentor.dev",
-    name: "Alex Rivera",
-    username: "alex-rivera",
-    headline: "Staff engineer mentoring interview prep & system design",
-    biography:
-      "Development seed account. 10+ years building distributed systems. Helps mid-level engineers level up.",
-    timezone: "America/New_York",
-    skills: ["System Design", "TypeScript", "Career Growth"],
-    categorySlugs: ["programming", "career"],
-    sessionPrices: [
-      { durationMinutes: 15, priceMinor: 2500, title: "Quick career check-in" },
-      { durationMinutes: 30, priceMinor: 5000, title: "Deep-dive mentoring" },
-      { durationMinutes: 45, priceMinor: 7500, title: "System design workshop" },
-    ],
-    ratingTenths: 48,
-    reviewCount: 2,
-  },
-  {
-    clerkId: "seed_clerk_expert_2",
-    email: "expert2@seed.micromentor.dev",
-    name: "Jordan Lee",
-    username: "jordan-lee",
-    headline: "Product leader for B2B SaaS roadmaps",
-    biography:
-      "Development seed account. Former PM at growth-stage startups. Focused on discovery and prioritization.",
-    timezone: "America/Los_Angeles",
-    skills: ["Roadmapping", "Discovery", "Stakeholder Management"],
-    categorySlugs: ["product", "business"],
-    sessionPrices: [
-      { durationMinutes: 15, priceMinor: 3000, title: "Product pulse" },
-      { durationMinutes: 30, priceMinor: 6000, title: "Roadmap clinic" },
-      { durationMinutes: 45, priceMinor: 9000, title: "Discovery workshop" },
-    ],
-    ratingTenths: 46,
-    reviewCount: 1,
-  },
-  {
-    clerkId: "seed_clerk_expert_3",
-    email: "expert3@seed.micromentor.dev",
-    name: "Sam Okonkwo",
-    username: "sam-okonkwo",
-    headline: "Brand & growth marketing for early startups",
-    biography:
-      "Development seed account. Helps founders find positioning and channels that compound.",
-    timezone: "Europe/London",
-    skills: ["Positioning", "Content Strategy", "Paid Acquisition"],
-    categorySlugs: ["marketing", "writing", "business"],
-    sessionPrices: [
-      { durationMinutes: 15, priceMinor: 2000, title: "Messaging sprint" },
-      { durationMinutes: 30, priceMinor: 4500, title: "Growth strategy" },
-      { durationMinutes: 45, priceMinor: 7000, title: "Channel deep dive" },
-    ],
-    ratingTenths: 45,
-    reviewCount: 1,
-  },
-];
-
-const CUSTOMER = {
-  clerkId: "seed_clerk_customer_1",
-  email: "customer1@seed.micromentor.dev",
-  name: "Casey Morgan",
-};
-
-/** Monday–Friday 9:00–17:00 in expert timezone (weekday 1–5). */
-const WEEKDAY_AVAILABILITY = [1, 2, 3, 4, 5].map((weekday) => ({
-  weekday,
-  startMinutes: 9 * 60,
-  endMinutes: 17 * 60,
-}));
 
 async function main() {
   const allowSeed =
@@ -128,10 +35,10 @@ async function main() {
   );
 
   const categories = await Promise.all(
-    CATEGORIES.map((c) =>
+    SAMPLE_CATEGORIES.map((c) =>
       prisma.category.upsert({
         where: { slug: c.slug },
-        create: c,
+        create: { slug: c.slug, name: c.name, description: c.description },
         update: { name: c.name, description: c.description },
       }),
     ),
@@ -139,16 +46,16 @@ async function main() {
   const categoryBySlug = Object.fromEntries(categories.map((c) => [c.slug, c]));
 
   const customer = await prisma.user.upsert({
-    where: { clerkId: CUSTOMER.clerkId },
+    where: { clerkId: SAMPLE_CUSTOMER.clerkId },
     create: {
-      clerkId: CUSTOMER.clerkId,
-      email: CUSTOMER.email,
-      name: CUSTOMER.name,
+      clerkId: SAMPLE_CUSTOMER.clerkId,
+      email: SAMPLE_CUSTOMER.email,
+      name: SAMPLE_CUSTOMER.name,
       role: UserRole.CUSTOMER,
     },
     update: {
-      email: CUSTOMER.email,
-      name: CUSTOMER.name,
+      email: SAMPLE_CUSTOMER.email,
+      name: SAMPLE_CUSTOMER.name,
       role: UserRole.CUSTOMER,
     },
   });
@@ -161,7 +68,7 @@ async function main() {
     bookingId: string;
   }[] = [];
 
-  for (const expert of EXPERTS) {
+  for (const expert of SAMPLE_EXPERTS) {
     const user = await prisma.user.upsert({
       where: { clerkId: expert.clerkId },
       create: {
@@ -184,9 +91,9 @@ async function main() {
         username: expert.username,
         headline: expert.headline,
         biography: expert.biography,
-        experience: "Seeded development expert profile",
+        experience: expert.experience,
         timezone: expert.timezone,
-        meetingUrl: `https://meet.example.com/${expert.username}`,
+        meetingUrl: expert.meetingUrl,
         status: ExpertStatus.ACTIVE,
         onboardingStep: OnboardingStep.COMPLETE,
         acceptingBookings: true,
@@ -204,8 +111,9 @@ async function main() {
         username: expert.username,
         headline: expert.headline,
         biography: expert.biography,
+        experience: expert.experience,
         timezone: expert.timezone,
-        meetingUrl: `https://meet.example.com/${expert.username}`,
+        meetingUrl: expert.meetingUrl,
         status: ExpertStatus.ACTIVE,
         onboardingStep: OnboardingStep.COMPLETE,
         acceptingBookings: true,
@@ -244,7 +152,7 @@ async function main() {
 
     await prisma.availability.deleteMany({ where: { expertProfileId: profile.id } });
     await prisma.availability.createMany({
-      data: WEEKDAY_AVAILABILITY.map((w) => ({
+      data: SAMPLE_WEEKDAY_AVAILABILITY.map((w) => ({
         expertProfileId: profile.id,
         weekday: w.weekday,
         startMinutes: w.startMinutes,
@@ -253,7 +161,6 @@ async function main() {
       })),
     });
 
-    // Completed seed booking + review (deterministic ids via unique clerk/booking combo)
     const pastStart = new Date();
     pastStart.setUTCDate(pastStart.getUTCDate() - 14);
     pastStart.setUTCHours(15, 0, 0, 0);
@@ -271,6 +178,8 @@ async function main() {
 
     let bookingId = existingBooking?.id;
     if (!existingBooking) {
+      const amountMinor = sessionTypes[1]?.priceMinor ?? sessionTypes[0].priceMinor;
+      const platformFeeMinor = Math.floor((amountMinor * 1500) / 10_000);
       const booking = await prisma.booking.create({
         data: {
           customerId: customer.id,
@@ -280,15 +189,9 @@ async function main() {
           startAt: pastStart,
           endAt: pastEnd,
           durationMinutes: duration,
-          amountMinor: sessionTypes[1]?.priceMinor ?? sessionTypes[0].priceMinor,
-          platformFeeMinor: Math.floor(
-            ((sessionTypes[1]?.priceMinor ?? sessionTypes[0].priceMinor) * 1500) / 10_000,
-          ),
-          expertAmountMinor:
-            (sessionTypes[1]?.priceMinor ?? sessionTypes[0].priceMinor) -
-            Math.floor(
-              ((sessionTypes[1]?.priceMinor ?? sessionTypes[0].priceMinor) * 1500) / 10_000,
-            ),
+          amountMinor,
+          platformFeeMinor,
+          expertAmountMinor: amountMinor - platformFeeMinor,
           currency: "usd",
           meetingUrl: profile.meetingUrl,
           completedAt: pastEnd,
@@ -299,16 +202,11 @@ async function main() {
     }
 
     if (bookingId && !existingBooking?.review) {
-      const comments = [
-        "Helpful and concrete advice — highly recommend.",
-        "Great session structure and clear next steps.",
-        "Practical tips I used the same week.",
-      ];
       reviewsToCreate.push({
         customerId: customer.id,
         expertProfileId: profile.id,
-        rating: Math.round(expert.ratingTenths / 10),
-        comment: comments[EXPERTS.indexOf(expert) % comments.length],
+        rating: Math.min(5, Math.max(1, Math.round(expert.ratingTenths / 10))),
+        comment: expert.reviewComment,
         bookingId,
       });
     }
@@ -321,20 +219,22 @@ async function main() {
         bookingId: review.bookingId,
         customerId: review.customerId,
         expertProfileId: review.expertProfileId,
-        rating: Math.min(5, Math.max(1, review.rating)),
+        rating: review.rating,
         comment: review.comment,
         hidden: false,
       },
       update: {
-        rating: Math.min(5, Math.max(1, review.rating)),
+        rating: review.rating,
         comment: review.comment,
         hidden: false,
       },
     });
   }
 
-  console.log(`Seeded ${CATEGORIES.length} categories, ${EXPERTS.length} experts, sample reviews.`);
-  console.log("Demo expert clerkIds: seed_clerk_expert_1 … seed_clerk_expert_3");
+  console.log(
+    `Seeded ${SAMPLE_CATEGORIES.length} categories, ${SAMPLE_EXPERTS.length} experts, sample reviews.`,
+  );
+  console.log("Demo expert clerkIds: seed_clerk_expert_1 … seed_clerk_expert_6");
   console.log("Demo customer clerkId: seed_clerk_customer_1");
 }
 

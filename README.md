@@ -72,7 +72,7 @@ Useful scripts:
 
 ### Seed data
 
-`npm run db:seed` creates categories, three ACTIVE experts (Mon–Fri 09:00–17:00), session types (15/30/45), and sample reviews.
+`npm run db:seed` reads sample records from [`src/data/samples.ts`](./src/data/samples.ts) (6 demo experts, 9 categories, Mon–Fri 09:00–17:00, session types 15/30/45, and sample reviews).
 
 **Important:** Seed users use deterministic Clerk IDs such as `seed_clerk_expert_1` and `seed_clerk_customer_1`. Real Clerk sign-in will **not** match these unless you map IDs or update rows after creating real accounts. Seed refuses to run in production unless `ALLOW_SEED=true`.
 
@@ -87,7 +87,7 @@ See [`.env.example`](./.env.example) for the full list:
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` / `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | Auth routes |
 | `STRIPE_SECRET_KEY` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe API |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signature verification |
-| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Transactional email |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Transactional email. Without a verified domain, use `MicroMentor <onboarding@resend.dev>` — Resend only delivers to the email on your Resend account. |
 | `NEXT_PUBLIC_APP_URL` | Canonical app URL (Checkout redirects, emails) |
 | `SENTRY_DSN` | Error monitoring |
 | `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST` | Product analytics |
@@ -165,7 +165,7 @@ Set `ADMIN_CLERK_USER_IDS` to a comma-separated list of Clerk user IDs. On user 
 - [ ] Stripe live keys + Connect platform profile complete
 - [ ] Live webhook endpoint with signing secret; Connect + Checkout events enabled
 - [ ] `NEXT_PUBLIC_APP_URL` set to the public HTTPS origin
-- [ ] Resend domain verified; `RESEND_FROM_EMAIL` uses that domain
+- [ ] Resend: sandbox `onboarding@resend.dev` is fine for local/demo; for production, verify your domain and set `RESEND_FROM_EMAIL` to that domain
 - [ ] `PLATFORM_FEE_BPS` reviewed
 - [ ] `ADMIN_CLERK_USER_IDS` set to real admin Clerk IDs
 - [ ] `CRON_SECRET` set; cron job hits `/api/cron/reminders` with Bearer auth

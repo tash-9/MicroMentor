@@ -1,26 +1,24 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { prisma, isNextBuildPhase } from "@/lib/db";
+import { SAMPLE_CATEGORIES } from "@/data/samples";
 
-const FALLBACK_CATEGORIES = [
-  { slug: "product", name: "Product" },
-  { slug: "engineering", name: "Engineering" },
-  { slug: "design", name: "Design" },
-  { slug: "growth", name: "Growth" },
-  { slug: "fundraising", name: "Fundraising" },
-  { slug: "career", name: "Career" },
-];
+const FALLBACK_CATEGORIES = SAMPLE_CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }));
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let categories = FALLBACK_CATEGORIES;
-  try {
-    const rows = await prisma.category.findMany({
-      orderBy: { name: "asc" },
-      take: 8,
-      select: { slug: true, name: true },
-    });
-    if (rows.length) categories = rows;
-  } catch {
-    // DB may be unavailable during local UI bootstrap
+  if (!isNextBuildPhase()) {
+    try {
+      const rows = await prisma.category.findMany({
+        orderBy: { name: "asc" },
+        take: 8,
+        select: { slug: true, name: true },
+      });
+      if (rows.length) categories = rows;
+    } catch {
+      // DB may be unavailable during local UI bootstrap
+    }
   }
 
   return (

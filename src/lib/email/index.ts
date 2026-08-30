@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { APP_NAME, APP_URL } from "@/lib/config/platform";
 import { formatMoney } from "@/lib/money";
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? "MicroMentor <noreply@example.com>";
+/** Without a verified domain, Resend only accepts `onboarding@resend.dev` as the sender. */
+const FROM = process.env.RESEND_FROM_EMAIL ?? "MicroMentor <onboarding@resend.dev>";
 
 function getResend() {
   const key = process.env.RESEND_API_KEY;

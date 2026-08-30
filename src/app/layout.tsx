@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import { Providers } from "@/components/providers";
@@ -41,11 +42,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fraunces.variable} ${manrope.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <Providers>
+        <ClerkProvider>
+          <Providers>
           <SiteHeader />
           <main className="flex-1">{children}</main>
           <SiteFooter />
-        </Providers>
+          </Providers>
+        </ClerkProvider>
       </body>
     </html>
   );

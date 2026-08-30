@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { prisma } from "@/lib/db";
+import { prisma, isNextBuildPhase } from "@/lib/db";
 import { searchExperts } from "@/lib/experts/search";
 import { formatMoney } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
@@ -30,31 +30,35 @@ export default async function ExplorePage({
   const page = Math.max(1, Number(params.page ?? "1") || 1);
 
   let categories: { slug: string; name: string }[] = [];
-  try {
-    categories = await prisma.category.findMany({
-      select: { slug: true, name: true },
-      orderBy: { name: "asc" },
-    });
-  } catch {
-    categories = [];
+  if (!isNextBuildPhase()) {
+    try {
+      categories = await prisma.category.findMany({
+        select: { slug: true, name: true },
+        orderBy: { name: "asc" },
+      });
+    } catch {
+      categories = [];
+    }
   }
 
   let result: Awaited<ReturnType<typeof searchExperts>> | null = null;
   let errorMessage: string | null = null;
-  try {
-    result = await searchExperts({
-      q: params.q,
-      category: params.category,
-      skill: params.skill,
-      minPrice: params.minPrice ? Number(params.minPrice) : undefined,
-      maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
-      minRating: params.minRating ? Number(params.minRating) : undefined,
-      duration: params.duration ? Number(params.duration) : undefined,
-      page,
-      pageSize: 12,
-    });
-  } catch {
-    errorMessage = "Connect a database and run migrations + seed to browse experts.";
+  if (!isNextBuildPhase()) {
+    try {
+      result = await searchExperts({
+        q: params.q,
+        category: params.category,
+        skill: params.skill,
+        minPrice: params.minPrice ? Number(params.minPrice) : undefined,
+        maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+        minRating: params.minRating ? Number(params.minRating) : undefined,
+        duration: params.duration ? Number(params.duration) : undefined,
+        page,
+        pageSize: 12,
+      });
+    } catch {
+      errorMessage = "Connect a database and run migrations + seed to browse experts.";
+    }
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
