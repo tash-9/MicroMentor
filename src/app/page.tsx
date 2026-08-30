@@ -15,7 +15,7 @@ export default async function HomePage() {
         take: 8,
         select: { slug: true, name: true },
       });
-      if (rows.length) categories = rows;
+      if (rows.length) categories = rows as typeof FALLBACK_CATEGORIES;
     } catch {
       // DB may be unavailable during local UI bootstrap
     }
