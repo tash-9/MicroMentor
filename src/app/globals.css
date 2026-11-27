@@ -1,22 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f7f9;
+  --background: #f5f6fb;
   --foreground: #0f172a;
   --card: #ffffff;
   --muted: #64748b;
-  --accent: #0f766e;
-  --accent-hover: #0d9488;
-  --accent-soft: #ccfbf1;
-  --ink: #0b1220;
-  --line: #d7e0ea;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --ink: #0f172a;
+  --line: #e2e8f0;
   --success: #047857;
   --warning: #b45309;
   --danger: #b91c1c;
-  --hero-from: #0b1220;
-  --hero-via: #134e4a;
-  --hero-to: #0f766e;
-  --radius: 0.75rem;
+  --radius: 0.85rem;
 }
 
 @theme inline {
@@ -32,18 +29,18 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: var(--font-manrope);
-  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-display {
-  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
 }
 
 a:focus-visible,
@@ -57,17 +54,17 @@ textarea:focus-visible {
 
 .hero-atmosphere {
   background:
-    radial-gradient(ellipse 80% 60% at 20% 20%, rgba(45, 212, 191, 0.18), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 85% 15%, rgba(56, 189, 248, 0.12), transparent 50%),
-    linear-gradient(145deg, var(--hero-from) 0%, var(--hero-via) 48%, var(--hero-to) 100%);
+    radial-gradient(ellipse 80% 55% at 12% 0%, rgba(129, 140, 248, 0.38), transparent 52%),
+    radial-gradient(ellipse 60% 45% at 92% 8%, rgba(167, 139, 250, 0.28), transparent 48%),
+    linear-gradient(165deg, #0b1020 0%, #1e1b4b 58%, #312e81 100%);
 }
 
 .hero-grid {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, black 15%, transparent 75%);
 }
 
 @keyframes fade-up {
@@ -81,24 +78,6 @@ textarea:focus-visible {
   }
 }
 
-@keyframes soft-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-
 .animate-fade-up {
   animation: fade-up 0.7s ease-out both;
-}
-
-.animate-fade-up-delay {
-  animation: fade-up 0.8s ease-out 0.12s both;
-}
-
-.animate-soft-pulse {
-  animation: soft-pulse 5s ease-in-out infinite;
 }

@@ -1,110 +1,159 @@
 import Link from "next/link";
-import { prisma, isNextBuildPhase } from "@/lib/db";
-import { SAMPLE_CATEGORIES } from "@/data/samples";
+import { buttonClass } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/config";
+import { getCurrentUser } from "@/lib/session";
 
-const FALLBACK_CATEGORIES = SAMPLE_CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }));
+const QUESTIONS = [
+  "What skills do I currently have?",
+  "What skills am I missing for my target role?",
+  "What should I learn next?",
+  "What practical projects should I build?",
+  "Am I ready to apply for my target job?",
+];
+
+const STEPS = [
+  { title: "Profile", body: "Tell us your level, the role you want, and the skills you can already use." },
+  { title: "Resume", body: "Upload a PDF. We extract skills from the text and let you correct them." },
+  { title: "Gaps", body: "A weighted formula compares your proficiency with a shared role catalog." },
+  { title: "Plan", body: "Weekly tasks and practice projects follow the highest-importance gaps." },
+];
+
+const MODULES = [
+  ["Developer profile", "Experience, target role, GitHub, and a proficiency for each skill you claim."],
+  ["Resume analyzer", "Private file storage, text extraction, and suggestions you can edit."],
+  ["Skill gaps", "Existing skills, missing skills, and a priority for each gap."],
+  ["Career roadmap", "Weekly milestones sized to the hours you can actually spend."],
+  ["Project recommendations", "A build brief for the skills that move coverage the most."],
+  ["Progress dashboard", "Coverage, roadmap completion, and one next action."],
+];
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  let categories = FALLBACK_CATEGORIES;
-  if (!isNextBuildPhase()) {
-    try {
-      const rows = await prisma.category.findMany({
-        orderBy: { name: "asc" },
-        take: 8,
-        select: { slug: true, name: true },
-      });
-      if (rows.length) categories = rows as typeof FALLBACK_CATEGORIES;
-    } catch {
-      // DB may be unavailable during local UI bootstrap
-    }
+  let signedIn = false;
+  try {
+    signedIn = Boolean(await getCurrentUser());
+  } catch {
+    signedIn = false;
   }
 
   return (
     <div>
-      <section className="relative overflow-hidden hero-atmosphere text-white">
-        <div className="pointer-events-none absolute inset-0 hero-grid" aria-hidden />
-        <div
-          className="pointer-events-none absolute -left-24 top-24 h-64 w-64 rounded-full bg-teal-400/20 blur-3xl animate-soft-pulse"
-          aria-hidden
-        />
-        <div className="relative mx-auto flex min-h-[88vh] max-w-6xl flex-col justify-center px-4 py-20 sm:px-6">
-          <p className="animate-fade-up font-display text-4xl tracking-tight sm:text-5xl md:text-6xl">MicroMentor</p>
-          <h1 className="animate-fade-up-delay mt-4 max-w-2xl font-display text-3xl font-medium leading-tight tracking-tight sm:text-4xl md:text-5xl">
-            Get expert advice in minutes.
-          </h1>
-          <p className="animate-fade-up-delay mt-5 max-w-xl text-base text-teal-50/85 sm:text-lg">
-            Book focused 15–45 minute sessions with vetted experts. Pay only for the time you need — no retainers, no
-            endless calls.
-          </p>
-
-          <form action="/explore" method="get" className="animate-fade-up-delay mt-8 max-w-xl">
-            <label htmlFor="home-q" className="sr-only">
-              Search experts
-            </label>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                id="home-q"
-                name="q"
-                placeholder="Search skills, topics, or experts…"
-                className="h-12 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 text-white placeholder:text-teal-100/60 backdrop-blur"
-              />
-              <button
-                type="submit"
-                className="h-12 rounded-xl bg-white px-5 text-sm font-semibold text-ink hover:bg-teal-50"
-              >
-                Search
-              </button>
-            </div>
-          </form>
-
-          <div className="animate-fade-up-delay mt-6 flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Link
-                key={c.slug}
-                href={`/explore?category=${encodeURIComponent(c.slug)}`}
-                className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-teal-50/90 hover:bg-white/10"
-              >
-                {c.name}
+      <header className="hero-atmosphere text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+          <Link href="/" className="font-display text-lg font-semibold">
+            {APP_NAME}
+          </Link>
+          <div className="flex items-center gap-2">
+            {signedIn ? (
+              <Link href="/dashboard" className={buttonClass("secondary", "sm", "bg-white text-ink hover:bg-indigo-50")}>
+                Open dashboard
               </Link>
-            ))}
-          </div>
-
-          <div className="animate-fade-up-delay mt-10 flex flex-wrap gap-3">
-            <Link
-              href="/explore"
-              className="inline-flex h-12 items-center rounded-xl bg-accent px-6 text-sm font-semibold text-white hover:bg-accent-hover"
-            >
-              Find an Expert
-            </Link>
-            <Link
-              href="/become-expert"
-              className="inline-flex h-12 items-center rounded-xl border border-white/25 bg-transparent px-6 text-sm font-semibold text-white hover:bg-white/10"
-            >
-              Become an Expert
-            </Link>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/10">
+                  Sign in
+                </Link>
+                <Link href="/register" className={buttonClass("secondary", "sm", "bg-white text-ink hover:bg-indigo-50")}>
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
         </div>
-      </section>
+        <section className="relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 hero-grid" aria-hidden />
+          <div className="relative mx-auto grid max-w-6xl gap-12 px-4 py-16 md:grid-cols-[1.2fr_0.8fr] md:py-24">
+            <div className="animate-fade-up">
+              <p className="text-sm font-medium text-indigo-200">For software developers and IT professionals</p>
+              <h1 className="mt-3 max-w-xl font-display text-4xl font-semibold leading-tight sm:text-5xl">
+                Know what to learn before you apply.
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-indigo-100/90">
+                MicroMentor compares the skills you report with a target role, then turns the gaps into a weekly plan
+                and a project you can ship. The readiness number is an estimate, not a promise of a job.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href={signedIn ? "/dashboard" : "/register"} className={buttonClass("secondary", "lg", "bg-white text-ink hover:bg-indigo-50")}>
+                  {signedIn ? "Continue your plan" : "Create a free account"}
+                </Link>
+                <Link href="/login" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-5 text-sm font-medium text-white hover:bg-white/10">
+                  I already have an account
+                </Link>
+              </div>
+            </div>
+            <ol className="animate-fade-up rounded-3xl border border-white/10 bg-white/10 p-5 backdrop-blur">
+              {QUESTIONS.map((question, index) => (
+                <li key={question} className="flex gap-3 border-b border-white/10 py-3 last:border-b-0">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm leading-6 text-indigo-50">{question}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </header>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="font-display text-2xl text-ink sm:text-3xl">How it works</h2>
-        <p className="mt-2 max-w-2xl text-muted">Three steps from question to clarity.</p>
-        <ol className="mt-10 grid gap-8 sm:grid-cols-3">
-          {[
-            { t: "Find the right expert", d: "Filter by category, skill, price, and rating." },
-            { t: "Book a short session", d: "Pick a 15, 30, or 45 minute slot that fits your calendar." },
-            { t: "Meet and move forward", d: "Join a secure video link and leave with actionable next steps." },
-          ].map((item, i) => (
-            <li key={item.t}>
-              <p className="text-sm font-semibold text-accent">0{i + 1}</p>
-              <h3 className="mt-2 font-display text-xl text-ink">{item.t}</h3>
-              <p className="mt-2 text-sm text-muted">{item.d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <main>
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <h2 className="font-display text-3xl font-semibold text-ink">How a plan gets made</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-4">
+            {STEPS.map((step, index) => (
+              <article key={step.title} className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-accent">0{index + 1}</p>
+                <h3 className="mt-2 font-semibold text-ink">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{step.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="border-y border-line bg-white">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 md:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="font-display text-3xl font-semibold text-ink">Coverage is calculated, not guessed.</h2>
+              <p className="mt-4 text-sm leading-6 text-muted">
+                Each required skill has an importance weight and a target proficiency. Your coverage is the weighted
+                share of that bar you already meet. The model can explain a resume. It does not decide whether you are
+                hireable.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {MODULES.map(([title, body]) => (
+                <article key={title} className="rounded-2xl border border-line p-4">
+                  <h3 className="font-semibold text-ink">{title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted">{body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <div className="rounded-3xl bg-ink px-6 py-10 text-white sm:px-10">
+            <h2 className="font-display text-3xl font-semibold">Free while you are building the habit.</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+              The first version is a single account, a shared skill catalog, and as many roadmap refreshes as the rate
+              limit allows. Subscriptions, mock interviews, and a native mobile app come after this workflow is useful.
+            </p>
+            <Link href="/register" className={`${buttonClass("secondary", "lg", "mt-6 bg-white text-ink hover:bg-indigo-50")}`}>
+              Start with your target role
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
+          <p>© {new Date().getFullYear()} MicroMentor AI</p>
+          <div className="flex gap-4">
+            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink">Terms</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

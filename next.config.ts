@@ -8,12 +8,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root,
   },
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "img.clerk.com" },
-      { protocol: "https", hostname: "images.clerk.dev" },
-    ],
-  },
+  serverExternalPackages: ["unpdf"],
 };
 
 export default nextConfig;

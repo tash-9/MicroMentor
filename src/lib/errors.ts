@@ -34,6 +34,10 @@ export function unprocessable(message: string, code = "UNPROCESSABLE") {
   return new AppError(message, 422, code);
 }
 
+export function tooMany(message = "Too many requests. Try again later.") {
+  return new AppError(message, 429, "RATE_LIMITED");
+}
+
 export function toPublicError(error: unknown): { status: number; message: string; code: string } {
   if (error instanceof AppError && error.expose) {
     return { status: error.status, message: error.message, code: error.code };

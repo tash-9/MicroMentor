@@ -7,321 +7,198 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  CUSTOMER
-  EXPERT
-  ADMIN
-}
-
-enum ExpertStatus {
-  DRAFT
-  PENDING_REVIEW
-  ACTIVE
-  SUSPENDED
-  INACTIVE
-}
-
-enum OnboardingStep {
-  PROFILE
-  BIO
-  HEADLINE
-  SKILLS
-  CATEGORIES
-  SESSION_TYPES
-  PRICING
-  AVAILABILITY
-  STRIPE
-  VERIFICATION
-  PUBLISH
-  COMPLETE
-}
-
-enum SessionDurationMinutes {
-  FIFTEEN
-  THIRTY
-  FORTY_FIVE
-}
-
-enum BookingStatus {
-  PENDING_PAYMENT
-  CONFIRMED
-  PAYMENT_FAILED
-  CANCELLED
-  COMPLETED
-  REFUNDED
-  NO_SHOW
-}
-
-enum PaymentStatus {
-  PENDING
-  PAID
-  FAILED
-  REFUNDED
-  PARTIALLY_REFUNDED
-}
-
-enum NotificationType {
-  BOOKING_CONFIRMED
-  BOOKING_NOTIFICATION
-  PAYMENT_FAILED
-  BOOKING_CANCELLED
-  REMINDER_24H
-  REMINDER_1H
-  REVIEW_REQUEST
-  STRIPE_ONBOARDING
-}
-
 model User {
-  id        String   @id @default(cuid())
-  clerkId   String   @unique
-  email     String
-  name      String?
-  imageUrl  String?
-  role      UserRole @default(CUSTOMER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  expertProfile ExpertProfile?
-  bookings      Booking[]      @relation("CustomerBookings")
-  reviews       Review[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
+  profile     Profile?
+  sessions    Session[]
+  skills      UserSkill[]
+  resumes     Resume[]
+  roadmaps    Roadmap[]
+  projects    Project[]
+  assessments Assessment[]
 
-  @@index([role])
-  @@index([email])
+  @@map("users")
 }
 
-model Category {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  experts ExpertProfile[] @relation("ExpertCategories")
-
-  @@index([name])
-}
-
-model ExpertProfile {
-  id                   String          @id @default(cuid())
-  userId               String          @unique
-  username             String          @unique
-  headline             String?
-  biography            String?
-  experience           String?
-  timezone             String          @default("UTC")
-  meetingUrl           String?
-  photoUrl             String?
-  status               ExpertStatus    @default(DRAFT)
-  onboardingStep       OnboardingStep  @default(PROFILE)
-  acceptingBookings    Boolean         @default(false)
-  publishedAt          DateTime?
-  stripeAccountId      String?         @unique
-  stripeOnboardingDone Boolean         @default(false)
-  stripePayoutsReady   Boolean         @default(false)
-  averageRating        Int             @default(0) // stored as tenths, e.g. 45 = 4.5
-  reviewCount          Int             @default(0)
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
-
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skills        ExpertSkill[]
-  categories    Category[]     @relation("ExpertCategories")
-  sessionTypes  SessionType[]
-  availability  Availability[]
-  bookings      Booking[]      @relation("ExpertBookings")
-  reviews       Review[]
-  timeOff       TimeOff[]
-
-  @@index([status])
-  @@index([averageRating])
-  @@index([acceptingBookings, status])
-}
-
-model ExpertSkill {
-  id              String   @id @default(cuid())
-  expertProfileId String
-  name            String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  expert ExpertProfile @relation(fields: [expertProfileId], references: [id], onDelete: Cascade)
-
-  @@unique([expertProfileId, name])
-  @@index([name])
-  @@index([expertProfileId])
-}
-
-model SessionType {
-  id              String                 @id @default(cuid())
-  expertProfileId String
-  durationMinutes Int
-  priceMinor      Int
-  currency        String                 @default("usd")
-  title           String
-  description     String?
-  active          Boolean                @default(true)
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
-
-  expert   ExpertProfile @relation(fields: [expertProfileId], references: [id], onDelete: Cascade)
-  bookings Booking[]
-
-  @@index([expertProfileId, active])
-  @@index([durationMinutes])
-  @@index([priceMinor])
-}
-
-model Availability {
-  id              String   @id @default(cuid())
-  expertProfileId String
-  weekday         Int // 0 = Sunday … 6 = Saturday
-  startMinutes    Int // minutes from 00:00 in expert timezone
-  endMinutes      Int
-  timezone        String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  expert ExpertProfile @relation(fields: [expertProfileId], references: [id], onDelete: Cascade)
-
-  @@index([expertProfileId, weekday])
-}
-
-model TimeOff {
-  id              String   @id @default(cuid())
-  expertProfileId String
-  startAt         DateTime
-  endAt           DateTime
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  expert ExpertProfile @relation(fields: [expertProfileId], references: [id], onDelete: Cascade)
-
-  @@index([expertProfileId, startAt, endAt])
-}
-
-model Booking {
-  id                    String        @id @default(cuid())
-  customerId            String
-  expertProfileId       String
-  sessionTypeId         String
-  status                BookingStatus @default(PENDING_PAYMENT)
-  startAt               DateTime
-  endAt                 DateTime
-  durationMinutes       Int
-  amountMinor           Int
-  platformFeeMinor      Int
-  expertAmountMinor     Int
-  currency              String        @default("usd")
-  meetingUrl            String?
-  stripeCheckoutId      String?       @unique
-  cancelledAt           DateTime?
-  cancellationReason    String?
-  completedAt           DateTime?
-  confirmationEmailSent Boolean       @default(false)
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
-
-  customer    User          @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
-  expert      ExpertProfile @relation("ExpertBookings", fields: [expertProfileId], references: [id], onDelete: Restrict)
-  sessionType SessionType   @relation(fields: [sessionTypeId], references: [id], onDelete: Restrict)
-  payment     Payment?
-  review      Review?
-
-  @@index([expertProfileId, startAt])
-  @@index([customerId, startAt])
-  @@index([status])
-  @@index([expertProfileId, status, startAt])
-}
-
-model Payment {
-  id                    String        @id @default(cuid())
-  bookingId             String        @unique
-  stripeCheckoutId      String        @unique
-  stripePaymentIntentId String?
-  amountMinor           Int
-  platformFeeMinor      Int
-  currency              String
-  status                PaymentStatus @default(PENDING)
-  refundedMinor         Int           @default(0)
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
-
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-
-  @@index([status])
-  @@index([stripePaymentIntentId])
-}
-
-model Review {
-  id              String   @id @default(cuid())
-  bookingId       String   @unique
-  customerId      String
-  expertProfileId String
-  rating          Int
-  comment         String?
-  hidden          Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  booking  Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
-  customer User          @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  expert   ExpertProfile @relation(fields: [expertProfileId], references: [id], onDelete: Cascade)
-
-  @@index([expertProfileId])
-  @@index([customerId])
-}
-
-model WebhookEvent {
-  id          String   @id @default(cuid())
-  eventId     String   @unique
-  type        String
-  processedAt DateTime @default(now())
-  payloadHash String?
-
-  @@index([type])
-}
-
-model EmailDispatch {
-  id         String   @id @default(cuid())
-  key        String   @unique
-  type       String
-  sentAt     DateTime @default(now())
-  recipient  String
-  bookingId  String?
-
-  @@index([bookingId])
-}
-
-model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  title     String
-  body      String
-  readAt    DateTime?
-  bookingId String?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, readAt])
+  @@index([userId])
+  @@map("sessions")
 }
 
-model AuditLog {
-  id        String   @id @default(cuid())
-  actorId   String?
-  action    String
-  entity    String
-  entityId  String
-  metadata  Json?
-  createdAt DateTime @default(now())
+model Profile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @map("user_id") @db.Uuid
+  fullName           String?  @map("full_name")
+  bio                String?  @db.Text
+  experienceLevel    String?  @map("experience_level")
+  targetRole         String?  @map("target_role")
+  githubUrl          String?  @map("github_url")
+  portfolioUrl       String?  @map("portfolio_url")
+  weeklyHours        Int      @default(10) @map("weekly_hours")
+  learningPreference String   @default("project_based") @map("learning_preference")
+  onboardingComplete Boolean  @default(false) @map("onboarding_complete")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
-  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([entity, entityId])
-  @@index([createdAt])
+  @@map("profiles")
+}
+
+model Skill {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  category  String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  userSkills   UserSkill[]
+  requirements JobRequirement[]
+  tasks        RoadmapTask[]
+  assessments  Assessment[]
+
+  @@map("skills")
+}
+
+model UserSkill {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  skillId     String   @map("skill_id") @db.Uuid
+  proficiency Int
+  source      String   @default("self_reported")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@map("user_skills")
+}
+
+model JobRole {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String   @unique
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  requirements JobRequirement[]
+  roadmaps     Roadmap[]
+
+  @@map("job_roles")
+}
+
+model JobRequirement {
+  id                  String @id @default(uuid()) @db.Uuid
+  roleId              String @map("role_id") @db.Uuid
+  skillId             String @map("skill_id") @db.Uuid
+  importance          Int    @default(3)
+  requiredProficiency Int    @default(3) @map("required_proficiency")
+
+  role  JobRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  skill Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, skillId])
+  @@map("job_requirements")
+}
+
+model Resume {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  filePath         String   @map("file_path")
+  originalFilename String?  @map("original_filename")
+  status           String   @default("pending")
+  extractedText    String?  @map("extracted_text") @db.Text
+  extractedData    Json?    @map("extracted_data")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("resumes")
+}
+
+model Roadmap {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  roleId      String?  @map("role_id") @db.Uuid
+  title       String
+  description String?  @db.Text
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role  JobRole?      @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  tasks RoadmapTask[]
+
+  @@index([userId])
+  @@map("roadmaps")
+}
+
+model RoadmapTask {
+  id             String    @id @default(uuid()) @db.Uuid
+  roadmapId      String    @map("roadmap_id") @db.Uuid
+  title          String
+  description    String?   @db.Text
+  skillId        String?   @map("skill_id") @db.Uuid
+  weekNumber     Int?      @map("week_number")
+  estimatedHours Int?      @map("estimated_hours")
+  resourceTitle  String?   @map("resource_title")
+  resourceUrl    String?   @map("resource_url")
+  status         String    @default("pending")
+  completedAt    DateTime? @map("completed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  skill   Skill?  @relation(fields: [skillId], references: [id], onDelete: SetNull)
+
+  @@index([roadmapId])
+  @@map("roadmap_tasks")
+}
+
+model Project {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  title        String
+  description  String?  @db.Text
+  difficulty   String?
+  technologies Json?
+  requirements Json?
+  skillName    String?  @map("skill_name")
+  status       String   @default("recommended")
+  githubUrl    String?  @map("github_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("projects")
+}
+
+model Assessment {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  skillId        String   @map("skill_id") @db.Uuid
+  score          Int
+  assessmentType String   @map("assessment_type")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("assessments")
 }

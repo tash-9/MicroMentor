@@ -1,22 +1,11 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { Fraunces, Manrope } from "next/font/google";
-import { Providers } from "@/components/providers";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { APP_NAME, APP_URL } from "@/lib/config/platform";
+import { Inter } from "next/font/google";
+import type { ReactNode } from "react";
+import { APP_NAME, APP_URL } from "@/lib/config";
 import "./globals.css";
 
-export const dynamic = "force-dynamic";
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
 });
@@ -24,32 +13,17 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: `${APP_NAME} — Expert advice in minutes`,
+    default: `${APP_NAME} — Career intelligence for developers`,
     template: `%s · ${APP_NAME}`,
   },
   description:
-    "Book focused 15–45 minute sessions with vetted experts. Get practical advice when you need it — without retainers or long calls.",
-  openGraph: {
-    title: APP_NAME,
-    description: "Get expert advice in minutes.",
-    url: APP_URL,
-    siteName: APP_NAME,
-    type: "website",
-  },
+    "See the skills you have, the skills a target role still needs, and the next project worth building. Coverage scores are estimates, not hiring decisions.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${manrope.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <ClerkProvider>
-          <Providers>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-          </Providers>
-        </ClerkProvider>
-      </body>
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">{children}</body>
     </html>
   );
 }
